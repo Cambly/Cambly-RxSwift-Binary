@@ -1,0 +1,58 @@
+name: Build and Release xcframeworks
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Upstream RxSwift version tag (e.g. 6.9.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write  # needs to push commits, create tags + releases
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout wrapper repo
+        uses: actions/checkout@v4
+
+      - name: Build all xcframeworks via Makefile
+        run: make all VERSION=${{ inputs.version }}
+
+      - name: Compute checksums
+        id: checksums
+        run: |
+          cd build/artifacts
+          {
+            for f in *.xcframework.zip; do
+              name="${f%.xcframework.zip}"
+              sha=$(swift package compute-checksum "$f")
+              echo "${name}_sha=${sha}"
+            done
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Patch Package.swift
+        env:
+          VERSION: ${{ inputs.version }}
+          RXSWIFT_SHA: ${{ steps.checksums.outputs.RxSwift_sha }}
+        run: |
+          python3 .github/scripts/patch_package_swift.py
+
+      - name: Create GitHub release with assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.version }}" \
+            build/artifacts/*.xcframework.zip \
+            --title "${{ inputs.version }}" \
+            --notes "Prebuilt xcframeworks for upstream RxSwift v${{ inputs.version }}. Built with BUILD_LIBRARY_FOR_DISTRIBUTION=YES from ReactiveX/RxSwift @ tag ${{ inputs.version }}."
+
+      - name: Commit Package.swift update + push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Package.swift
+          git commit -m "Update Package.swift to ${{ inputs.version }}"
+          git push origin HEAD:main
