@@ -12,8 +12,8 @@ let package = Package(
   targets: [
     .binaryTarget(
       name: "RxSwift",
-      url: "https://github.com/Cambly/Cambly-RxSwift-Binary/releases/download/0.0.0/RxSwift.xcframework.zip",
-      checksum: "0000000000000000000000000000000000000000000000000000000000000000"
+      url: "https://github.com/Cambly/Cambly-RxSwift-Binary/releases/download/6.9.1/RxSwift.xcframework.zip",
+      checksum: "12d41c0fa3fdd8f47308429716f0daf2c66f73cf3c6e8da08ad1f413dd9431b2"
     ),
   ]
 )
