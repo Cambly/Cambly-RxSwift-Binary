@@ -2,11 +2,14 @@
 # distribution via SwiftPM binaryTarget. Used by .github/workflows/build-and-release.yml
 # but can also be invoked locally as a fallback.
 
-VERSION ?= $(error VERSION is required, e.g. make all VERSION=6.9.1)
-UPSTREAM_REPO := https://github.com/ReactiveX/RxSwift.git
+VERSION ?=
+# Default to SSH so local devs behind HTTPS proxies can clone. CI runners override
+# to HTTPS via `make all UPSTREAM_REPO=https://github.com/ReactiveX/RxSwift.git`.
+UPSTREAM_REPO ?= git@github.com:ReactiveX/RxSwift.git
 PRODUCTS := RxSwift
 BUILD_DIR := build
-WORK_DIR := $(BUILD_DIR)/RxSwift-$(VERSION)
+# Lazy `=` so `make clean` doesn't require VERSION at parse time.
+WORK_DIR = $(BUILD_DIR)/RxSwift-$(VERSION)
 ARTIFACTS_DIR := $(BUILD_DIR)/artifacts
 
 .PHONY: all clean clone build-xcframeworks zip checksums release
@@ -17,6 +20,7 @@ clean:
 	rm -rf $(BUILD_DIR)
 
 clone:
+	@test -n "$(VERSION)" || { echo "❌ VERSION is required, e.g. make all VERSION=6.9.1"; exit 1; }
 	mkdir -p $(BUILD_DIR)
 	test -d $(WORK_DIR) || git clone --depth 1 --branch $(VERSION) $(UPSTREAM_REPO) $(WORK_DIR)
 

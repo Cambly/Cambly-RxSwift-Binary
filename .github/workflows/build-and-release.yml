@@ -19,7 +19,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build all xcframeworks via Makefile
-        run: make all VERSION=${{ inputs.version }}
+        # CI uses HTTPS to clone upstream (no SSH key on the runner); local
+        # devs can use the Makefile's default SSH UPSTREAM_REPO.
+        run: make all VERSION=${{ inputs.version }} UPSTREAM_REPO=https://github.com/ReactiveX/RxSwift.git
 
       - name: Compute checksums
         id: checksums
