@@ -42,6 +42,18 @@ jobs:
         run: |
           python3 .github/scripts/patch_package_swift.py
 
+      # Order matters: commit Package.swift FIRST so that when `gh release create`
+      # auto-creates the tag, it points at the commit with the patched Package.swift.
+      # If we created the release before committing, the tag would point at the parent
+      # commit (with placeholder URL+sha), causing SwiftPM consumers to hit a 404.
+      - name: Commit Package.swift update + push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Package.swift
+          git commit -m "Update Package.swift to ${{ inputs.version }}"
+          git push origin HEAD:main
+
       - name: Create GitHub release with assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,11 +62,3 @@ jobs:
             build/artifacts/*.xcframework.zip \
             --title "${{ inputs.version }}" \
             --notes "Prebuilt xcframeworks for upstream RxSwift v${{ inputs.version }}. Built with BUILD_LIBRARY_FOR_DISTRIBUTION=YES from ReactiveX/RxSwift @ tag ${{ inputs.version }}."
-
-      - name: Commit Package.swift update + push
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Package.swift
-          git commit -m "Update Package.swift to ${{ inputs.version }}"
-          git push origin HEAD:main
